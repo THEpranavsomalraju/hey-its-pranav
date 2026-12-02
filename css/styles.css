@@ -343,9 +343,9 @@ blockquote{margin:26px 0 0;padding:0 0 0 14px;border-left:2px solid var(--ink);c
 .os-fb[aria-pressed="true"] .os-fc{color:color-mix(in srgb,var(--bg) 65%,transparent)}
 @media (min-width:1240px){
   .os{position:relative}
-  /* the rail hangs in the margin to the right of the page, the length of the
+  /* the rail hangs in the margin to the left of the page, the length of the
      timeline, and its contents stay pinned under the top bar */
-  .os-side{position:absolute;top:0;bottom:0;left:calc(100% + 44px);width:188px}
+  .os-side{position:absolute;top:0;bottom:0;right:calc(100% + 44px);width:188px}
   .os-side-in{position:sticky;top:66px;display:block;margin:0;padding-top:4px}
   .os-sum{margin:0 0 16px;font-size:13.5px;line-height:1.55}
   .os-filter{display:flex;flex-direction:column;gap:2px;padding:0;border:0;border-radius:0}

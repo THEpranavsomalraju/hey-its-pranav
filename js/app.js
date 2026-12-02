@@ -519,7 +519,7 @@ const oss=(()=>{
       .then(txt=>{
         loading=false;
         let d=null;try{d=txt&&JSON.parse(txt)}catch(e){}
-        if(d&&d.items){fetchedAt=Date.now();if(txt===lastJson&&data)return;lastJson=txt;data=d}
+        if(d&&d.items){fetchedAt=Date.now();if(txt===lastJson&&data)return;lastJson=txt;data=d;recentMerged(d)}
         else if(data)return;          // a failed refresh keeps what's already showing
         const y=scrollY;render();if(curTab==='opensource')scrollTo(0,y);   // open dropdowns stay open: they're keyed by comment
       });
@@ -528,8 +528,9 @@ const oss=(()=>{
   // same as the edge cache, so a comment I've just posted turns up by itself
   setInterval(()=>{if(curTab==='opensource'&&!document.hidden)load()},5*60*1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&curTab==='opensource'&&Date.now()-fetchedAt>5*60*1000)load()});
-  // fetched quietly once the page is idle, so the tab is usually ready before it's opened
-  (window.requestIdleCallback||(f=>setTimeout(f,2500)))(()=>{if(!data)load()});
+  // fetched quietly once the page is idle, so the tab is usually ready before
+  // it's opened; capped at 3s, since Home lists merged PRs from this same data
+  (window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:3000}):f=>setTimeout(f,1200))(()=>{if(!data)load()});
   return{enter(){if(!data||Date.now()-fetchedAt>5*60*1000)load();else placeThumb(true)}};
 })();
 
@@ -600,13 +601,37 @@ document.addEventListener('keydown',e=>{
   io.observe(bio);
 })();
 
-// ───────────────────────── recently: how long ago ─────────────────────────
-$$('time.ago').forEach(t=>{
-  const d=new Date(t.getAttribute('datetime')+'T12:00:00'),days=Math.floor((Date.now()-d)/86400000);
+// ───────────────────────── recently ─────────────────────────
+// how long ago, from a hand-written date (yyyy-mm-dd) or a GitHub timestamp
+function whenOf(t){const v=t.getAttribute('datetime');return new Date(/^\d{4}-\d{2}-\d{2}$/.test(v)?v+'T12:00:00':v)}
+function stampAgo(t){
+  const d=whenOf(t),days=Math.floor((Date.now()-d)/86400000);
   if(isNaN(days))return;
   t.textContent=days<1?'today':days<7?days+'d ago':days<30?Math.floor(days/7)+'w ago':days<365?Math.floor(days/30)+'mo ago':Math.floor(days/365)+'y ago';
   t.title=d.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
-});
+}
+$$('time.ago').forEach(stampAgo);
+
+// merged open-source PRs join the list on their own, from the same data as
+// the Open source tab, so only work on other people's projects counts: team
+// and hackathon repos merge dozens at a time and would drown everything else.
+// the latest few, newest first, in among the hand-written wins
+const MERGED_SHOWN=4;
+function recentMerged(d){
+  const list=$('.updates');
+  if(!list||!d||!Array.isArray(d.items))return;
+  const go='<svg class="go-ic" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg>';
+  const prs=d.items.filter(i=>i.kind==='pr'&&i.state==='merged'&&i.mergedAt)
+    .sort((a,b)=>a.mergedAt<b.mergedAt?1:-1).slice(0,MERGED_SHOWN);
+  $$('li[data-merged]',list).forEach(li=>li.remove());   // a refresh replaces them, never duplicates
+  for(const p of prs){
+    const li=document.createElement('li');li.dataset.merged=p.url;
+    li.innerHTML=`<time class="ago" datetime="${esc(p.mergedAt)}"></time><span>Merged a PR in `+
+      `<a class="go" href="${esc(p.url)}" target="_blank" rel="noopener" title="${esc(p.title)} (#${p.num})">${esc(p.repo)}${go}</a>.</span>`;
+    stampAgo(li.querySelector('time'));list.appendChild(li);
+  }
+  [...list.children].sort((a,b)=>whenOf(b.querySelector('time'))-whenOf(a.querySelector('time'))).forEach(li=>list.appendChild(li));
+}
 
 // ───────────────────────── listening ─────────────────────────
 // what's on now, then what played before it, from /api/listening. new songs

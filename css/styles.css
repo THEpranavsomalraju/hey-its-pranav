@@ -228,13 +228,13 @@ blockquote{margin:26px 0 0;padding:0 0 0 14px;border-left:2px solid var(--ink);c
   .xp:has(.xp-row:hover) .xp-i:not(:has(.xp-row:hover)){opacity:.5}
 }
 
-/* every mark sits in the same tile, so the column reads as one. full-bleed
-   app icons fill it; marks on white get room to breathe */
-.xp-tile{position:relative;width:48px;height:48px;border-radius:12px;overflow:hidden;display:grid;place-items:center;
-  background:#fff;box-shadow:inset 0 0 0 1px var(--line-2);transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
-.xp-tile img{display:block;max-width:76%;max-height:76%;width:auto;height:auto}
-.xp-tile.fill img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
-.xp-tile.fill{box-shadow:inset 0 0 0 1px rgb(0 0 0/.08)}
+/* every mark sits straight on the page, transparent, in the same 48px square
+   so the column still lines up: no tile, no box, nothing that reads as a
+   sticker against the background. marks that would vanish on a dark page
+   (UNC Health's lockup, Duke's navy D) have a reversed twin */
+.xp-tile{position:relative;display:block;width:48px;height:48px;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+/* pinned to the square's edges and contained: a grid row would size itself to a tall SVG and let it spill */
+.xp-tile img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
 .xp-tile .dk{display:none}
 .xp-row:hover .xp-tile{transform:scale(1.06)}
 
@@ -263,15 +263,11 @@ blockquote{margin:26px 0 0;padding:0 0 0 14px;border-left:2px solid var(--ink);c
 .xp-i.open .xp-in mark:nth-of-type(2){transition-delay:.55s}
 .xp-i.open .xp-in mark:nth-of-type(3){transition-delay:.8s}
 
-:root[data-theme="dark"] .xp-tile:not(.fill){background:var(--bg-2)}
 :root[data-theme="dark"] .xp-tile .lt{display:none}
 :root[data-theme="dark"] .xp-tile .dk{display:block}
-:root[data-theme="dark"] .xp-tile.fill{box-shadow:inset 0 0 0 1px rgb(255 255 255/.1)}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) .xp-tile:not(.fill){background:var(--bg-2)}
   :root:not([data-theme="light"]) .xp-tile .lt{display:none}
   :root:not([data-theme="light"]) .xp-tile .dk{display:block}
-  :root:not([data-theme="light"]) .xp-tile.fill{box-shadow:inset 0 0 0 1px rgb(255 255 255/.1)}
 }
 
 /* ───────────────────────── projects ───────────────────────── */

@@ -468,9 +468,14 @@ const oss=(()=>{
     }
     const t=data.totals,has=k=>k==='all'||data.items.some(i=>group(i)===k);
     const shown=data.items.filter(i=>filter==='all'||group(i)===filter);
-    let html=`<div class="os-head"><p class="os-sum">${plural(t.prs,'pull request','pull requests')}, ${plural(t.issues,'issue','issues')} and ${plural(t.comments,'comment','comments')} across ${plural(t.repos,'open-source project','open-source projects')}</p>`+
+    // the summary and the filter sit in a rail beside the timeline when there's
+    // room (the way GitHub sets its year list beside contribution activity),
+    // and above it when there isn't. the timeline itself starts at the top
+    const count=k=>k==='all'?data.items.length:data.items.filter(i=>group(i)===k).length;
+    let html=`<aside class="os-side"><div class="os-side-in"><p class="os-sum">${plural(t.prs,'pull request','pull requests')}, ${plural(t.issues,'issue','issues')} and ${plural(t.comments,'comment','comments')} across ${plural(t.repos,'open-source project','open-source projects')}</p>`+
       `<div class="os-filter" role="group" aria-label="Show"><span class="os-thumb" aria-hidden="true"></span>`+
-      FILTERS.filter(([k])=>has(k)).map(([k,l])=>`<button type="button" class="os-fb" data-f="${k}" aria-pressed="${k===filter}">${l}</button>`).join('')+`</div></div>`;
+      FILTERS.filter(([k])=>has(k)).map(([k,l])=>`<button type="button" class="os-fb" data-f="${k}" aria-pressed="${k===filter}"><span>${l}</span><span class="os-fc">${count(k)}</span></button>`).join('')+
+      `</div></div></aside><div class="os-main">`;
     let cur='';
     shown.slice(0,limit).forEach(i=>{
       const m=month(i.at);
@@ -479,7 +484,7 @@ const oss=(()=>{
     });
     if(cur)html+='</ol>';
     if(shown.length>limit)html+=`<button type="button" class="os-more">Show older activity</button>`;
-    host.innerHTML=html;
+    host.innerHTML=html+'</div>';
     placeThumb(true);
   }
   // the filter's ink slides to whichever is chosen, like the tab underline
@@ -487,7 +492,8 @@ const oss=(()=>{
     const on=$('.os-fb[aria-pressed="true"]',host),th=$('.os-thumb',host);
     if(!on||!th)return;
     if(instant)th.style.transition='none';
-    th.style.transform=`translateX(${on.offsetLeft}px)`;th.style.width=on.offsetWidth+'px';
+    // sideways in the compact filter, down the rail in the wide one: both follow the button's box
+    th.style.transform=`translate(${on.offsetLeft}px,${on.offsetTop}px)`;th.style.width=on.offsetWidth+'px';th.style.height=on.offsetHeight+'px';
     if(instant){void th.offsetWidth;th.style.transition=''}
   }
   host.addEventListener('click',e=>{

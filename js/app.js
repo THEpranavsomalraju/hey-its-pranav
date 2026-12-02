@@ -612,11 +612,21 @@ function stampAgo(t){
 }
 $$('time.ago').forEach(stampAgo);
 
+// the list shows only its newest few, whatever they are. the rest are hidden,
+// not removed, so a hand-written win returns by itself if a refresh leaves
+// room above it
+const RECENT_SHOWN=3;
+function capRecent(list){
+  [...list.children].sort((a,b)=>whenOf(b.querySelector('time'))-whenOf(a.querySelector('time')))
+    .forEach((li,n)=>{list.appendChild(li);li.hidden=n>=RECENT_SHOWN});
+}
+if($('.updates'))capRecent($('.updates'));
+
 // merged open-source PRs join the list on their own, from the same data as
 // the Open source tab, so only work on other people's projects counts: team
 // and hackathon repos merge dozens at a time and would drown everything else.
-// the latest few, newest first, in among the hand-written wins
-const MERGED_SHOWN=4;
+// newest first, in among the hand-written wins; no more are fetched than can show
+const MERGED_SHOWN=RECENT_SHOWN;
 function recentMerged(d){
   const list=$('.updates');
   if(!list||!d||!Array.isArray(d.items))return;
@@ -630,7 +640,7 @@ function recentMerged(d){
       `<a class="go" href="${esc(p.url)}" target="_blank" rel="noopener" title="${esc(p.title)} (#${p.num})">${esc(p.repo)}${go}</a>.</span>`;
     stampAgo(li.querySelector('time'));list.appendChild(li);
   }
-  [...list.children].sort((a,b)=>whenOf(b.querySelector('time'))-whenOf(a.querySelector('time'))).forEach(li=>list.appendChild(li));
+  capRecent(list);
 }
 
 // ───────────────────────── listening ─────────────────────────
